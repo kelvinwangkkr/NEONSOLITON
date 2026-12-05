@@ -1,0 +1,9 @@
+# Answers and manifests stay on the workstation: they can carry licensed figures.
+outputs/*
+!outputs/.gitkeep
+logs/*
+!logs/.gitkeep
+# Never commit a key.
+*key*.txt
+.env
+__pycache__/

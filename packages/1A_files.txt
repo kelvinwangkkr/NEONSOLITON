@@ -1,0 +1,25 @@
+# role | path relative to the Soliton Hedge Fund folder (globs allowed; ** matches subfolders)
+rules | SOLITON/Claude outputs/START_HERE.md
+plan | SOLITON/Claude outputs/planning_20261111/plan.md
+plan | SOLITON/Claude outputs/planning_20261111/data-register.md
+plan | SOLITON/Claude outputs/planning_20261111/for-raj.md
+plan | SOLITON/research/firm_architecture_20261205/Soliton_Agent_Automation_Build_Plan.md
+status | SOLITON/Claude outputs/lanes/monsoon.md
+status | SOLITON/Claude outputs/lanes/planning.md
+status | SOLITON/Claude outputs/lanes/risk-track.md
+status | SOLITON/Claude outputs/lanes/backtest-monsoon.md
+status | SOLITON/Claude outputs/lanes/skill-scaling.md
+status | SOLITON/Claude outputs/lanes/idea-gen.md
+status | SOLITON/Claude outputs/lanes/course.md
+status | SOLITON/Claude outputs/lanes/market-data.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/_brief/RUN_PROMPT_v1.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/log/RUN_LOG.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/STATUS.json
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/events/*
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/research/*.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_preview_Q3FY27_v3_FROZEN_20261202.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_catalyst_path_v2_FROZEN_20261202.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_part4_debates_checkpoint2_v1_20261119.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_watchlist_v1_20261115.md
+method | _gemini_pack_20261205/6_skills_and_method/skills/records-and-procedures/**/*.md
+method | SOLITON/Claude outputs/course_playbook_20261007/playbook_adopted_text_Claude_20261021.md

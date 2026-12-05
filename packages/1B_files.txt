@@ -1,0 +1,20 @@
+# role | path relative to the Soliton Hedge Fund folder
+findings | SOLITON/GEMINI Soliton/outputs/1A_latest.md
+rules | SOLITON/Claude outputs/START_HERE.md
+plan | SOLITON/Claude outputs/planning_20261111/plan.md
+plan | SOLITON/Claude outputs/planning_20261111/data-register.md
+plan | SOLITON/Claude outputs/planning_20261111/for-raj.md
+plan | SOLITON/research/firm_architecture_20261205/Soliton_Agent_Automation_Build_Plan.md
+reference | SOLITON/Claude outputs/monsoon/acturner_repo_review_20261205.md
+reference | unified_risk_context.md
+status | SOLITON/Claude outputs/lanes/risk-track.md
+status | SOLITON/Claude outputs/lanes/backtest-monsoon.md
+status | SOLITON/Claude outputs/lanes/market-data.md
+status | SOLITON/Claude outputs/lanes/monsoon.md
+reference | SOLITON/coverage/_paper_book/*.json
+reference | SOLITON/AGENTS.md
+reference | SOLITON/CLAUDE.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/events/TTAN_print_scorecard_Q3FY27.csv
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/research/TTAN_postprint_pass1A_Q3FY27.md
+case | SOLITON/coverage/North America/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_preview_Q3FY27_v3_FROZEN_20261202.md
+method | _gemini_pack_20261205/6_skills_and_method/skills/records-and-procedures/**/*.md
