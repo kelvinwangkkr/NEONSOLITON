@@ -17,3 +17,14 @@ Rules:
 - Only text files are sent. The package is capped at about 700,000 tokens.
 - Gemini's answers are outside opinion. The desk checks them against the files before anything is acted on. Nothing here changes a rule, a skill or a position.
 - To add a job: add `prompts\<job>.md` and `packages\<job>_files.txt`, then run `python gemini_run.py <job>`.
+
+## Agent work (Antigravity or Claude Code)
+
+Two jobs run as an agent with this repository as the place it writes, and `_gemini_pack_20261205` (a copy of SOLITON files) as read-only source material:
+
+| Prompt | What it produces |
+|---|---|
+| `antigravity\PROMPT_REVIEW.md` | `review\A_review.md` (review and gaps), then after a go-ahead `review\B_design.md` (trading system, backtests, path to live) |
+| `antigravity\PROMPT_STRATEGIES.md` | `strategies\reports\01_inventory.md`, then after a go-ahead the tests and `03_report.md` |
+
+`AGENTS.md` holds the rules: read-only source, branches named `gemini/...`, nothing licensed in Git, `work\` for anything with vendor figures, Kelvin merges.

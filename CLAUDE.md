@@ -1,6 +1,6 @@
 # NEONSOLITON: notes for Claude Code
 
-This repository runs review and design jobs for SOLITON through the Gemini API (`gemini-4-neon`), from Kelvin's workstation. Read `README.md` first.
+This repository runs review and design jobs for SOLITON through the Gemini API (`gemini-4-neon`), from Kelvin's workstation. Read `AGENTS.md` (rules for every agent) and `README.md` first. Where this file and `AGENTS.md` differ, `AGENTS.md` governs.
 
 ## Rules
 - **The API key.** It lives in `%USERPROFILE%\gemini_key.txt` or the environment variable `GEMINI_API_KEY`. Never print it, echo it, write it to a file in this repository, or put it in a commit, a log or a chat message. If the user pastes a key into the chat, tell them to revoke it and make a new one.
