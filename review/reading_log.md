@@ -11,6 +11,8 @@ One line per file opened during Phase A (5 Dec 2026). All paths are relative to 
 - `1_context/planning/plan.md` — Master operational plan (§0–§15, Appendix A): current state as of early Dec 2026, stage gates, trust-streak criteria (§9), research/risk/portfolio milestones, open rulings, and backlog.
 - `1_context/planning/data-register.md` — Inventory of licensed market-data feeds (Bloomberg nightly 66-name open book, 2,721-name universe, `mdx`, `rbf`), AlphaSense/Quartr/SEC filing intake, missing borrow/short/point-in-time historical feeds.
 - `1_context/planning/for-raj.md` — Engineering handoff items R1–R19 and open technical decisions D1–D25 (including unresolved two-repo split D24), all still marked "Not yet sent".
+- `1_context/planning/LATER_LIST.md` — Deferred engineering and process backlog items parked outside the immediate ramp.
+- `1_context/project_context/kelvin_working_preferences.md` — Kelvin's register and formatting preferences (direct plain prose, `mm`/`bn` units, no filler).
 - `1_context/research/Soliton_Agent_Automation_Build_Plan.md` — Firm's own 5 Dec automation roadmap (§0–§10): data-desk-first priority, permanent human gates, Phase 0 cleanup of 39 GB Codex message loop, proposed 10 `#agent-*` channels, Phase 1–3 rollout through Apr 2027.
 
 ## 2. Operational Lanes (`1_context/lanes/`)
@@ -22,11 +24,17 @@ One line per file opened during Phase A (5 Dec 2026). All paths are relative to 
 - `1_context/lanes/skill-scaling.md` — Skill governance and Git commit flow: separation between lesson capture and repo commits, Gate D failing on ~24 of 35 completed runs due to hand-scripted workbooks bypassing `soliton.render`, PR #108/#109 status.
 - `1_context/lanes/idea-gen.md` — Idea generation lane log: inactive since 14 Nov 2026; screening cadence and funnel tracking unbuilt.
 - `1_context/lanes/course.md` — Method/training intake lane log: inactive since 22 Oct 2026; 0 of 14 short-side method notes converted into SOLITON skills.
+- `1_context/lanes/ttan-own-deepdive.md` — TTAN own deep-dive log including Finding 74 (three competing EV/NTM-revenue builds on one day due to diluted-share/FY29 basis mismatch).
+- `1_context/lanes/data-monsoon.md` — Monsoon's market-data operations companion log tracking feed health and file drops.
+- `1_context/lanes/skill-scaling-monsoon.md` — Monsoon's skill-scaling log flagging PR #104 merged into `claude/coverage-path-fix` instead of `main` (4 Dec 19:00 ET).
+- `1_context/lanes/risk-monsoon.md` — Monsoon's risk-track companion log mirroring open rulings on draft files 07 and 08.
 
 ## 3. TTAN Q3 FY2027 Post-Print Run (`3_names/TTAN/runs/postprint_q3fy27_20261204/`)
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/_brief/RUN_PROMPT_v1.md` — Run brief for 4 Dec post-print loop (passes 1A/1B/2/3), primary-only intake rule before sell-side, 14:30 ET deadline, practice mode (no trade execution).
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/log/RUN_LOG.md` — Timestamped run chronology: 11:45 ET anchor C ruling (post-release), 15:57 ET chat override of P7 to 1.0, 5 Dec 14:40 ET sell-side copy on live disk (not in pack), unclosed 10-Q/4 Dec close gaps.
+- `3_names/TTAN/runs/postprint_q3fy27_20261204/STATUS.json` — Post-print run state confirming Pass 1A/1B completed while Pass 2/3, 10-Q check, and 4 Dec close remain open.
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_preview_Q3FY27_v3_FROZEN_20261202.md` — Frozen Q3 preview (§0–§13): line-by-line hit bands (§4), restated GTV kill <15% (§8), 10 Brier probability predictions (§12), conditional action/entry rules and 20/50/30 weights (§13).
+- `3_names/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_estimates_freeze_Q3FY27_20261202.json` — Frozen machine-readable Q3 estimates, Section 4 hit rules (`hit_rules`), and Q4 guide midpoint band (`guidance_call`); contains zero licensed figures and is loaded directly by `check_ttan_scorecard.py`.
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_catalyst_path_v2_FROZEN_20261202.md` — Frozen catalyst scorecard rules P0–P8 (weights, hold/mixed/kill lines, explicit P5 "ramp stretched" kill line, P2 subscription-at-hold requirement for "More bullish", March D8b Max count catalyst).
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_part3_expectations_valuation_v1_20261116.md` — Frozen valuation basis (13 Nov 6.4x EV/FY29E rev multiple claiming zero re-rating in base case, negative FCF after SBC, downside risk case framing).
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/_brief/frozen/TTAN_part4_debates_checkpoint2_v1_20261119.md` — Five core debates (Max uplift/customer-vs-location ambiguity in §9 #5, base subscription deceleration, GTV, margin/SBC, AI usage) and Checkpoint 2 proposals unruled until 2 Dec.
@@ -37,8 +45,10 @@ One line per file opened during Phase A (5 Dec 2026). All paths are relative to 
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/research/TTAN_postprint_pass1A_Q3FY27.md` — Primary-only scoring (still reports P7=0.5 and 9.5/10), Step 4 Brier table (sum 1.079, mean 0.108), Step 5 entry-anchor comparison (Anchors A/B/C), Step 6 thesis check and CFO warning on replacing Max count metric.
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/research/TTAN_postprint_pass1B_Q3FY27.md` — Post-print debate update; Step 9 Debate 2 adds back $1.0mm–$1.5mm of Max lag to Q3 subscription net add ($6.745mm -> $7.7mm–$8.2mm), contradicting Model v0.4.
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/research/review_questions_pass1.md` — Open post-print questions queued for Kelvin/sell-side pass, including Max level vs pace, gross retention 10-Q check, and entry close price.
+- `3_names/TTAN/runs/postprint_q3fy27_20261204/log/coverage_log_entry_draft_20261204.md` — Draft coverage log entry summarizing Pass 1A/1B findings and open items.
+- `3_names/TTAN/research/TTAN_max_and_ai_moat_v1_20261115.md` — Earlier deep-dive research note on TTAN Max pricing, AI modules, and moat durability.
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/models/TTAN_model_v0_4_changes_20261204.md` — Changelog from v0.3 to v0.4 (`level` and `pace` variants), confirming DRIVERS billing ramp `[0, 0.20, 0.40, 0.70, 1.00]` was kept unchanged.
-- `3_names/TTAN/runs/postprint_q3fy27_20261204/models/TTAN_model_v0_4_level_20261204.xlsx` — Programmatically audited `DRIVERS`, `MOD`, `Valuation`, and `D1 Max uplift` tabs: exact cohort ramp `[0, 0.2, 0.4, 0.7, 1.0]`, `$70.2k` uplift, `MOD` R19 anchored formula `S19+T17+(T18-S18)` implying `+$5.903mm` Q3 base sub add (below Bear `$6.0mm`), stale Valuation spot price (`$82.61`), stale 31 Jul cash (`$479.538mm`), stale 30/50/20 weights (`$95.67`), FY27 FCF ex-SBC `-$93.68mm`.
+- `3_names/TTAN/runs/postprint_q3fy27_20261204/models/TTAN_model_v0_4_level_20261204.xlsx` — Programmatically audited `DRIVERS`, `MOD`, `Valuation`, `D1 Max uplift`, and `D2 Base subscription` tabs: exact cohort ramp `[0, 0.2, 0.4, 0.7, 1.0]`, `$70.2k` uplift, `MOD` R19 anchored formula `S19+T17+(T18-S18)` implying `+$5.903mm` Q3 base sub add (below `$6.8mm` Bear case and `$6.0mm` 8Q historical min), Q3 non-GAAP gross margin `74.36%` (`MOD!S44`), diluted EPS `$0.354` (`MOD!S72`), stale Valuation spot price (`$82.61`), stale 31 Jul cash (`$479.538mm`), stale 30/50/20 weights (`$95.67`), FY27 FCF ex-SBC `-$93.68mm`.
 - `3_names/TTAN/runs/postprint_q3fy27_20261204/models/TTAN_model_v0_4_pace_20261204.xlsx` — Programmatically audited `DRIVERS`, `MOD`, and `Valuation` tabs: confirms identical Q3 implied base add (`+$5.903mm`), higher FY28–FY29 Max trajectory (`Val_T = $99.36`), and larger FY28/FY29 downside under a 1-quarter ramp stretch.
 
 ## 4. Other Covered Names (`3_names/`)
@@ -47,13 +57,14 @@ One line per file opened during Phase A (5 Dec 2026). All paths are relative to 
 - `3_names/NAVN/runs/ramp_20261126/research/NAVN_thesis_record_v2.md` — Thesis record, variant view, and key KPIs for NAVN.
 - `3_names/NAVN/runs/ramp_20261126/risk/NAVN_risk_card_v2.md` — Single-name risk card (downside framing, qualitative liquidity/factor notes, no live portfolio risk budget link).
 - `3_names/NAVN/runs/ramp_20261126/research/NAVN_after_print_spec_v1.md` — Pre-committed post-print scoring and refresh plan for NAVN Q3 FY27.
-- `3_names/NAVN/runs/ramp_20261126/previews/NAVN_Q3_FY2027/preview_NAVN_2026-12-08_v2.md` — Second preview built in SOLITON (not yet locked via `soliton.lock` or registered in an official preview registry).
+- `3_names/NAVN/runs/ramp_20261126/previews/NAVN_Q3_FY2027/NAVN_Q3_FY2027_preview_v2.md` — Second preview built in SOLITON (not yet locked via `soliton.lock` or registered in an official preview registry).
+- `3_names/NAVN/runs/ramp_20261126/log/kelvin_review_v1.md` — Kelvin's review log on NAVN ramp outputs and open follow-ups.
 - `3_names/CRWV/runs/ramp_20261126/STATUS.json` — CRWV ramp state and open rulings.
 - `3_names/CRWV/runs/ramp_20261126/research/CRWV_key_debates_v3.md` — Structured debate tree and KPIs for CRWV.
 - `3_names/CRWV/runs/ramp_20261126/events/CRWV_watch_list_v3.md` — Catalyst and event watch list for CRWV.
 - `3_names/CRWV/runs/ramp_20261126/research/CRWV_thesis_record_v2.md` — CRWV thesis record and base/bear/bull framing (`$100mm` paper NAV assumption).
 - `3_names/CRWV/runs/ramp_20261126/risk/CRWV_risk_card_v1.md` — CRWV risk card (`$100mm` NAV sizing basis, standalone without portfolio correlation/factor limits).
-- `3_names/CRWV/runs/ramp_20261126/research/CRWV_model_changes_for_ruling_v1.md` — Model revision proposals queued for Kelvin ruling.
+- `3_names/CRWV/runs/ramp_20261126/research/CRWV_model_changes_for_ruling_v1.md` — Model revision proposals queued for Kelvin ruling, including `M4` (`-$19.16` to `-$36.58/sh` prepayment double-count) and `M5` (`-$6.16/sh` missed loss-year dilution) cutting base value from `$72.30` to `~$42`.
 - `3_names/NBIS/runs/ramp_20261126/STATUS.json` — Skimmed ramp completion and open Gate D/review status for NBIS.
 - `3_names/ACN/runs/ramp_20261126/STATUS.json` — Skimmed ACN ramp timing (12 min initial reading vs 170 min model/Gate D friction; preview ahead of 14 Dec unassigned).
 - `3_names/ACN/runs/ramp_20261126/research/FOCUS.md` — Skimmed ACN focus note; reveals inconsistent `$1bn` paper NAV assumption (vs `$100mm` in CRWV/risk).
@@ -74,5 +85,6 @@ One line per file opened during Phase A (5 Dec 2026). All paths are relative to 
 - `6_skills_and_method/skills/records-and-procedures/records/thesis-record.md` — Schema for single-name thesis record and conviction tiers.
 - `6_skills_and_method/skills/records-and-procedures/records/watch-list.md` — Schema for event watch lists and alert triggers.
 - `6_skills_and_method/skills/records-and-procedures/records/risk-card.md` — Schema for single-name risk cards and downside stops.
+- `6_skills_and_method/skills/records-and-procedures/records/expectations-ledger.md` — Schema for tracking consensus vs internal expectations and forecast calibration.
 - `6_skills_and_method/course_playbook/playbook_adopted_text_Claude_20261021.md` — Adopted playbook topics T1–T16 (read T1, T3, T4, T5, T7, T10, T11, T12, T13, T15): idea funnel, variant perception, earnings preview/post-print discipline, catalyst mapping, short-selling framework, sizing by conviction/vol/downside, factor/idiosyncratic risk separation, portfolio construction and gross/net discipline.
 - `2_courses/` (directory structure and curriculum overview — anonymized) — Verified presence of 15 fundamental analysis modules, factor and portfolio risk curriculum (`curriculum.tsv`), lesson transcripts/reviews, and AI-in-research materials; confirmed factor-risk, short-side, sizing, and portfolio-construction teachings exist in source material but are largely unimplemented in SOLITON's live workflow.

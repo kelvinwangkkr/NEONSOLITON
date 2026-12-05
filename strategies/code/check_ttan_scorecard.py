@@ -118,7 +118,7 @@ def recompute_scorecard(run_dir: Path) -> dict[str, Any]:
         "fy27_rev_mid_new": 1153.0,      # $1,152-$1,154mm
         "q3_sub": 219.118,
         "q2_sub": 212.373,
-        "q3_sub_py": 182.775,
+        "q3_sub_py": 182.778,
         "q3_usage": 70.056,
         "q3_gtv_bn": 25.3,
         "q3_gtv_py_bn": 21.7,
@@ -312,8 +312,21 @@ def recompute_scorecard(run_dir: Path) -> dict[str, Any]:
 # 2. Preview v3 Section 12 Brier scores & Section 4 line-by-line hit rules
 # ---------------------------------------------------------------------------
 
-def check_preview_scoring(run_dir: Path) -> dict[str, Any]:
+def check_preview_scoring(
+    run_dir: Path, level_mod: dict[str, tuple[Any, str | None]]
+) -> dict[str, Any]:
     p1a_text = (run_dir / "research/TTAN_postprint_pass1A_Q3FY27.md").read_text(encoding="utf-8")
+    freeze = json.loads(
+        (run_dir / "_brief/frozen/TTAN_estimates_freeze_Q3FY27_20261202.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    hr = freeze["hit_rules"]
+    q4_hr = freeze["guidance_call"]["first_q4_guide_midpoint"]
+
+    def mod_num(ref: str) -> float:
+        v = level_mod.get(ref, (0.0, None))[0]
+        return float(v) if isinstance(v, (int, float)) else 0.0
 
     # Parse Step 4 Brier table from Pass 1A and recompute exact squared errors
     in_step4 = False
@@ -355,20 +368,23 @@ def check_preview_scoring(run_dir: Path) -> dict[str, Any]:
     # If Brier #9 ("Max target kept or raised, ramp unchanged", p=0.70) flips to No under callback
     brier_sum_if_ramp_stretched = brier_sum - (1.0 - 0.70) ** 2 + (0.0 - 0.70) ** 2
 
-    # Preview v3 Section 4 line-by-line hit rules (SOLITON bands vs company-reported Q3)
+    # Preview v3 Section 4 line-by-line hit rules loaded directly from frozen JSON
+    # Actuals verified from company-reported Q3 primary intake & Model v0.4 MOD col S
+    ng_gm_pct = mod_num("S44") * 100.0  # 220.079 / 295.982 = 74.356% (release p9: 74.4%)
+    ng_eps = mod_num("S72")             # 0.3537 diluted non-GAAP EPS
     s4_checks = [
-        ("Total revenue ($mm)", 295.982, 291.7, 298.7),
-        ("Platform revenue ($mm)", 289.174, 284.4, 291.4),
-        ("Subscription revenue ($mm)", 219.118, 219.1, 223.1),
-        ("Usage revenue ($mm)", 70.056, 65.6, 69.7),
-        ("Professional services ($mm)", 6.808, 6.2, 8.2),
-        ("GTV ($bn)", 25.3, 24.7, 25.3),
-        ("Usage rate (bp)", 70.056 / 25.3 * 10.0, 26.7, 27.3),
-        ("Non-GAAP gross margin (%)", 223.465 / 295.982 * 100.0, 73.1, 76.1),
-        ("Non-GAAP operating income ($mm)", 39.868, 31.8, 37.8),
-        ("Non-GAAP diluted EPS ($)", 0.354, 0.28, 0.34),
-        ("Max enrolled locations", 500.0, 390.0, 470.0),
-        ("Q4 FY27 revenue guide mid ($mm)", 295.0, 292.1, 297.1),
+        ("Total revenue ($mm)", 295.982, float(hr["rev"]["low"]), float(hr["rev"]["high"])),
+        ("Platform revenue ($mm)", 289.174, float(hr["plat"]["low"]), float(hr["plat"]["high"])),
+        ("Subscription revenue ($mm)", 219.118, float(hr["subs"]["low"]), float(hr["subs"]["high"])),
+        ("Usage revenue ($mm)", 70.056, float(hr["usage"]["low"]), float(hr["usage"]["high"])),
+        ("Professional services ($mm)", 6.808, float(hr["ps"]["low"]), float(hr["ps"]["high"])),
+        ("GTV ($bn)", 25.3, float(hr["gtv"]["low"]), float(hr["gtv"]["high"])),
+        ("Usage rate (bp)", 70.056 / 25.3 * 10.0, float(hr["rate"]["low"]), float(hr["rate"]["high"])),
+        ("Non-GAAP gross margin (%)", ng_gm_pct, float(hr["gp_pct"]["low"]), float(hr["gp_pct"]["high"])),
+        ("Non-GAAP operating income ($mm)", 39.868, float(hr["oi"]["low"]), float(hr["oi"]["high"])),
+        ("Non-GAAP diluted EPS ($)", ng_eps, float(hr["eps"]["low"]), float(hr["eps"]["high"])),
+        ("Max enrolled locations", 500.0, float(hr["max_locations"]["low"]), float(hr["max_locations"]["high"])),
+        ("Q4 FY27 revenue guide mid ($mm)", 295.0, float(q4_hr["low"]), float(q4_hr["high"])),
     ]
     s4_results = []
     for name, actual, lo, hi in s4_checks:
@@ -610,9 +626,12 @@ def main() -> int:
         return 1
 
     sc = recompute_scorecard(run_dir)
-    prev = check_preview_scoring(run_dir)
-    level_audit = audit_model_v04(run_dir / "models/TTAN_model_v0_4_level_20261204.xlsx")
-    pace_audit = audit_model_v04(run_dir / "models/TTAN_model_v0_4_pace_20261204.xlsx")
+    level_path = run_dir / "models/TTAN_model_v0_4_level_20261204.xlsx"
+    pace_path = run_dir / "models/TTAN_model_v0_4_pace_20261204.xlsx"
+    level_mod = load_xlsx_sheets(level_path, {"MOD"})["MOD"]
+    prev = check_preview_scoring(run_dir, level_mod)
+    level_audit = audit_model_v04(level_path)
+    pace_audit = audit_model_v04(pace_path)
     entry = check_entry_rule(level_audit, pace_audit)
 
     print("=" * 82)
@@ -660,7 +679,8 @@ def main() -> int:
         print(f"  Exit multiple={audit['mult_base']:.1f}x | exit shares={audit['exit_shares']:.3f}mm | dPx/dFY29Rev=${audit['dpx_per_mm_rev']:.4f}/sh per $1mm")
         print(f"  Q3 FY27 Sub QoQ: +${audit['q3_sub_qoq']:.3f}mm (${audit['q2_sub']:.3f}->${audit['q3_sub']:.3f}mm)")
         print(f"  v0.4 Q3 Max QoQ: +${audit['q3_max_qoq']:.3f}mm (${audit['q2_max']:.3f}->${audit['q3_max']:.3f}mm)")
-        print(f"  ==> v0.4 implied Q3 base sub add (ex-Max): +${audit['v04_implied_q3_base_add']:.3f}mm (vs Bear $6.0mm, Base $8.6mm, Pass 1B claim '$7.7-$8.2mm'!)")
+        print(f"  ==> v0.4 implied Q3 base sub add (ex-Max): +${audit['v04_implied_q3_base_add']:.3f}mm (vs Bear $6.8mm, 8Q hist min $6.0mm, Base $8.6mm, Pass 1B claim '$7.7-$8.2mm'!)")
+        print("  ==> Note: ValA > ValP under slower ramps because MOD!T19 anchors to actual S19 ($219.118mm), mechanically lifting future Sub by (v0.4_S18 - new_S18)/qtr unless base adds are also lowered.")
         imm = next(s for s in audit["scenarios"] if s["scenario"].startswith("Immediate"))
         print(f"  ==> Immediate billing H2 FY27 Max=${imm['h2_fy27_max']:.2f}mm vs v0.4=${audit['v04_h2_fy27_max']:.2f}mm -> deferral=${imm['h2_fy27_max'] - audit['v04_h2_fy27_max']:.2f}mm (vs mgmt '$2-$3mm' lag!)")
         print(f"  {'Scenario':58s} | {'Q3Base':>6s} | {'dFY28':>7s} | {'dFY29p':>7s} | {'ValP':>6s} | {'ValA':>6s} | {'EntP':>6s}")
