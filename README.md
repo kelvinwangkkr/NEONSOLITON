@@ -1,6 +1,6 @@
-# GEMINI Soliton
+# NEONSOLITON
 
-Sends a prompt and a package of SOLITON files to Gemini 4 Neon through Google's API, from Kelvin's computer, and saves the answer here. Set up 5 Dec 2026 by Monsoon's desk at Kelvin's word.
+Sends a prompt and a package of SOLITON files to Gemini 4 Neon through Google's API, from Kelvin's computer, and saves the answer in `outputs\` (kept out of Git). Set up 5 Dec 2026 by Monsoon's desk at Kelvin's word.
 
 | Item | What it is |
 |---|---|
@@ -8,7 +8,7 @@ Sends a prompt and a package of SOLITON files to Gemini 4 Neon through Google's 
 | `RUN_1A.cmd`, `RUN_1B.cmd` | Double-click to run a job. |
 | `prompts\shared_header.md` | Context and rules put at the top of every job. |
 | `prompts\<job>.md` | The task for a job. |
-| `packages\<job>_files.txt` | The files a job sends: one `role | path` per line, relative to `Soliton Hedge Fund`. |
+| `packages\<job>_files.txt` | The files a job sends: one `role | path` per line, relative to the `Soliton Hedge Fund` folder; a `repo:` prefix means a file in this repository. |
 | `outputs\` | For each run: the manifest of what was sent, the answer, and `<job>_latest.md`. |
 | `logs\` | Token counts for each run. |
 

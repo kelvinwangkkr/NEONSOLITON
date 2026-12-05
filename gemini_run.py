@@ -15,7 +15,15 @@ import sys, os, json, glob, time, datetime, urllib.request, urllib.error
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-neon")
 API = "https://generativelanguage.googleapis.com/v1beta/models/%s:%s"
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))          # ...\Soliton Hedge Fund
+def find_root():
+    """The Soliton Hedge Fund folder: SOLITON_ROOT if set, else the OneDrive default, else two levels up."""
+    for c in (os.environ.get("SOLITON_ROOT", ""),
+              os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop", "Soliton Hedge Fund"),
+              os.path.abspath(os.path.join(HERE, "..", ".."))):
+        if c and os.path.isdir(os.path.join(c, "SOLITON")):
+            return c
+    sys.exit("Cannot find the Soliton Hedge Fund folder. Set SOLITON_ROOT to its path.")
+ROOT = find_root()
 TEXT = {".md", ".txt", ".csv", ".json", ".tsv", ".py", ".cmd"}
 MAX_FILE = 700_000        # characters per file; larger files are cut and marked
 MAX_TOTAL = 2_800_000     # characters for the whole package (about 700k tokens)
@@ -48,13 +56,15 @@ def package(job):
             continue
         role, _, pat = line.partition("|")
         role, pat = role.strip(), pat.strip()
-        hits = sorted(glob.glob(os.path.join(ROOT, pat), recursive=True))
+        base = HERE if pat.startswith("repo:") else ROOT          # "repo:" paths are inside this repository
+        pat = pat[5:] if pat.startswith("repo:") else pat
+        hits = sorted(glob.glob(os.path.join(base, pat), recursive=True))
         hits = [h for h in hits if os.path.isfile(h) and os.path.splitext(h)[1].lower() in TEXT]
         if not hits:
             rows.append((pat, role, 0, "NOT FOUND"))
             continue
         for h in hits:
-            rel = os.path.relpath(h, ROOT)
+            rel = os.path.relpath(h, base)
             try:
                 t = open(h, encoding="utf-8", errors="replace").read()
             except Exception as e:

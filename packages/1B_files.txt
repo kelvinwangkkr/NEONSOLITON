@@ -1,5 +1,5 @@
 # role | path relative to the Soliton Hedge Fund folder
-findings | SOLITON/GEMINI Soliton/outputs/1A_latest.md
+findings | repo:outputs/1A_latest.md
 rules | SOLITON/Claude outputs/START_HERE.md
 plan | SOLITON/Claude outputs/planning_20261111/plan.md
 plan | SOLITON/Claude outputs/planning_20261111/data-register.md
