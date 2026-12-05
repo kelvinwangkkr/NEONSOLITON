@@ -903,3 +903,101 @@ def joint_kelly_weights(
         if s > max_sum_weights:
             w *= max_sum_weights / s
     return w * kelly_fraction
+
+
+def apply_rebalance_deadband(
+    target_w: np.ndarray,
+    *,
+    deadband_w: float = 0.025,
+    max_gross: float = 2.0,
+) -> np.ndarray:
+    """Strictly causal $250 (2.5% NAV) no-trade deadband filter for $10k IBKR accounts.
+
+    - Always executes full exits (target == 0.0).
+    - Skips partial trades where |target_w[t, i] - cur[i]| < deadband_w.
+    - Re-scales daily gross to <= max_gross if held drift exceeds Reg-T cap.
+    """
+    T, N = target_w.shape
+    W_clean = np.where(np.isfinite(target_w), target_w, 0.0)
+    W_out = np.zeros((T, N), dtype=float)
+    cur = np.zeros(N, dtype=float)
+    for t in range(T):
+        tgt = W_clean[t]
+        nxt = cur.copy()
+        full_exit = (tgt == 0.0) & (cur != 0.0)
+        trade_ok = np.abs(tgt - cur) >= deadband_w
+        update = full_exit | trade_ok
+        nxt[update] = tgt[update]
+        g = float(np.sum(np.abs(nxt)))
+        if g > max_gross:
+            nxt *= max_gross / g
+        W_out[t] = nxt
+        cur = nxt
+    return W_out
+
+
+def regularized_fractional_kelly(
+    R: np.ndarray,
+    *,
+    kelly_fraction: float = 0.50,
+    mean_shrinkage: float = 0.55,
+    cov_shrinkage: float = 0.25,
+    target_ann_vol: float = 0.28,
+    max_single_share: float = 0.45,
+) -> np.ndarray:
+    """IS-only Regularized Fractional-Kelly sleeve allocator.
+
+    Shrinks sample sleeve means toward an equal-Sharpe (inverse-vol) prior and shrinks
+    sample covariance toward its diagonal (Ledoit-Wolf style) to prevent high-beta IS
+    over-allocation while still rewarding genuinely negative/low-correlation diversifiers.
+    """
+    T, K = R.shape
+    if K == 0 or T < 30:
+        return np.zeros(K)
+    mu_d = np.mean(R, axis=0)
+    cov_d = np.cov(R.T, ddof=1) if K > 1 else np.array([[float(np.var(R[:, 0], ddof=1))]])
+    diag_var = np.maximum(np.diag(cov_d), 1e-10)
+    sig_d = np.sqrt(diag_var)
+
+    # 1. Covariance shrinkage toward diagonal
+    cov_reg = (1.0 - cov_shrinkage) * cov_d + cov_shrinkage * np.diag(diag_var)
+
+    # 2. Mean shrinkage toward equal-Sharpe prior (positive sleeves only)
+    sr_d = np.clip(mu_d / sig_d, 0.0, 0.20)
+    pos_sr = sr_d[sr_d > 0]
+    sr_prior = float(np.mean(pos_sr)) if len(pos_sr) > 0 else 0.0
+    mu_prior = sr_prior * sig_d
+    mu_reg = (1.0 - mean_shrinkage) * np.maximum(mu_d, 0.0) + mean_shrinkage * mu_prior
+
+    # 3. Non-negative quadratic Kelly optimum: max_{w >= 0} w^T mu_reg - 0.5 w^T cov_reg w
+    # Projected gradient ascent with exact Hessian Lipschitz step
+    eig_max = float(np.max(np.linalg.eigvalsh(cov_reg)))
+    step = 0.5 / max(eig_max, 1e-10)
+    w = np.full(K, 1.0 / K)
+    for _ in range(1500):
+        grad = mu_reg - cov_reg @ w
+        w = np.maximum(w + step * grad, 0.0)
+
+    # Cap any single sleeve's share of total weight sum to preserve diversification
+    w_sum = float(np.sum(w))
+    if w_sum <= 1e-12:
+        w = (1.0 / sig_d)
+        w /= float(np.sum(w))
+    else:
+        w = w / w_sum
+        for _ in range(10):
+            over = w > max_single_share
+            if not np.any(over):
+                break
+            w = np.minimum(w, max_single_share)
+            w /= float(np.sum(w))
+
+    # Scale by fractional Kelly & target annualized vol (evaluated strictly on IS R)
+    port_var_ann = float(w @ cov_reg @ w) * 252.0
+    port_vol_ann = math.sqrt(max(port_var_ann, 1e-10))
+    # Full Kelly scale on regularized moments = (w^T mu_reg) / (w^T cov_reg w)
+    full_k_scale = float(w @ mu_reg) / max(float(w @ cov_reg @ w), 1e-10)
+    frac_k_scale = max(full_k_scale * kelly_fraction, 0.0)
+    vol_cap_scale = target_ann_vol / port_vol_ann
+    final_scale = min(frac_k_scale, vol_cap_scale)
+    return w * final_scale
