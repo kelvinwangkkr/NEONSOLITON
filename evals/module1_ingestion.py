@@ -80,19 +80,37 @@ def eval_e1_1_freshness_and_receipts(panel: Any, databento_dir: Path = Path("wor
     val, attempts = run_with_bounded_retry(_flaky, max_attempts=3, base_delay_sec=0.0)
     retry_ok = (val == "ok") and (attempts == 3)
 
-    # Check SHA-256 receipts for any downloaded Databento artifacts in work/databento/
+    # Check SHA-256 receipts for Databento, IBKR SLB, and FINRA manifest under work/
     receipts_checked = 0
     receipt_mismatches = 0
-    if databento_dir.exists():
-        for rec_path in sorted(databento_dir.glob("*.receipt.json")):
-            receipts_checked += 1
-            try:
-                meta = json.loads(rec_path.read_text(encoding="utf-8"))
-                data_file = databento_dir / meta["filename"]
-                if (not data_file.exists()) or sha256_file(data_file) != meta["sha256"]:
+    for rec_dir in (databento_dir, Path("work/data_raw/ibkr_slb")):
+        if rec_dir.exists():
+            for rec_path in sorted(rec_dir.glob("*.receipt.json")):
+                receipts_checked += 1
+                try:
+                    meta = json.loads(rec_path.read_text(encoding="utf-8"))
+                    data_file = rec_dir / meta["filename"]
+                    if (not data_file.exists()) or sha256_file(data_file) != meta["sha256"]:
+                        receipt_mismatches += 1
+                except Exception:  # noqa: BLE001
                     receipt_mismatches += 1
-            except Exception:  # noqa: BLE001
-                receipt_mismatches += 1
+
+    finra_manifest = Path("work/data_raw/finra_regsho/finra_manifest.json")
+    finra_files_count = 0
+    if finra_manifest.exists():
+        try:
+            fm = json.loads(finra_manifest.read_text(encoding="utf-8"))
+            files_list = fm.get("files", [])
+            finra_files_count = len(files_list)
+            # Spot-verify first, middle, and last SHA-256 receipts for fast O(1) integrity check
+            for idx in sorted({0, len(files_list) // 2, len(files_list) - 1}) if files_list else []:
+                entry = files_list[idx]
+                receipts_checked += 1
+                fpath = finra_manifest.parent / entry["filename"]
+                if (not fpath.exists()) or sha256_file(fpath) != entry["sha256"]:
+                    receipt_mismatches += 1
+        except Exception:  # noqa: BLE001
+            receipt_mismatches += 1
 
     passed = strictly_increasing and no_future_dates and span_days >= 1400 and retry_ok and (receipt_mismatches == 0)
     return EvalResult(
@@ -108,6 +126,7 @@ def eval_e1_1_freshness_and_receipts(panel: Any, databento_dir: Path = Path("wor
             "bounded_retry_verified": retry_ok,
             "databento_receipts_verified": receipts_checked,
             "databento_receipt_mismatches": receipt_mismatches,
+            "finra_manifest_files": finra_files_count,
         },
         reason=(
             f"Calendar monotonic ({len(dates)} days), retry verified, {receipts_checked} receipts clean"

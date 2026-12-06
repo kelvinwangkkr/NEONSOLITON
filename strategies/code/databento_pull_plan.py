@@ -32,8 +32,8 @@ if str(ROOT) not in sys.path:
 from evals.module1_ingestion import check_databento_budget, run_with_bounded_retry, sha256_file  # noqa: E402
 
 
-OUT_DIR = Path("work/databento")
-CLEAN_DIR = Path("work/data_clean")
+OUT_DIR = ROOT / "work/databento"
+CLEAN_DIR = ROOT / "work/data_clean"
 SPEND_LEDGER = OUT_DIR / "spend_ledger.json"
 
 DEFAULT_1M_PILOT_SYMBOLS = [
