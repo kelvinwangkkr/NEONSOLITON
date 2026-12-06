@@ -1,0 +1,81 @@
+{
+  "wave": "wave2_unabridged_orthogonal_20261205",
+  "branch": "gemini/strategies-20261205",
+  "frozen_before_oos_run": true,
+  "split": {
+    "is_start": "2021-12-01",
+    "is_end": "2024-11-30",
+    "oos_start": "2024-12-01",
+    "oos_end": "2026-11-27"
+  },
+  "account_mandate": {
+    "nav_usd": 10000,
+    "max_gross_reg_t": 2.0,
+    "target_vol_ceiling": 0.30,
+    "max_dd_ceiling": -0.50,
+    "pdt_day_trades_allowed": 0,
+    "deadband_w": 0.025
+  },
+  "variants": [
+    {
+      "strategy_id": "max_lottery_avoid_ls",
+      "script": "test_08_unabridged_orthogonal.py",
+      "family": "Lottery_MAX",
+      "mechanism": "Bali-Cakici-Whitelaw lottery demand: retail overpays for extreme single-day return jumps (max5 over 63d); short high-MAX, long low-MAX, 21d rebal + 2.5% deadband."
+    },
+    {
+      "strategy_id": "bab_beta_neutral_ls",
+      "script": "test_08_unabridged_orthogonal.py",
+      "family": "Betting_Against_Beta",
+      "mechanism": "Frazzini-Pedersen BAB: leverage-constrained investors overpay for high-beta equities; long low Vasicek-shrunk 126d beta, short high beta, beta-balanced, 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "si_smooth_combo_ls",
+      "script": "test_08_unabridged_orthogonal.py",
+      "family": "Short_Interest",
+      "mechanism": "Smoothed 3-report lagged SI covering flow + lagged SI level/DTC (+10d FINRA pub lag, 300bps borrow, 21d rebal + deadband) to capture +0.85 gross SI-change alpha without 30x churn."
+    },
+    {
+      "strategy_id": "val_subsector_yield_ls",
+      "script": "test_08_unabridged_orthogonal.py",
+      "family": "Valuation",
+      "mechanism": "Yield-space within-peer valuation (BF Sales/EV + NTM EBITDA/EV) + implied 252d dividend yield extracted from adj_close/close ratio algebra, 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "downside_asym_quality_ls",
+      "script": "test_08_unabridged_orthogonal.py",
+      "family": "Tail_Asymmetry",
+      "mechanism": "63d upside-vs-downside semivolatility asymmetry + low downside semivolatility, dollar-neutral 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "vol_flow_accum_ls",
+      "script": "test_08_unabridged_orthogonal.py",
+      "family": "Institutional_Flow",
+      "mechanism": "42d signed dollar-volume accumulation + low Amihud illiquidity impact, dollar-neutral 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "vwap_accum_20d_ls",
+      "script": "test_09_unabridged_micro_and_pairs.py",
+      "family": "Microstructure",
+      "mechanism": "20d smoothed closing-auction VWAP buying pressure ((close-vwap)/(vwap*vol20)), 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "pairs_subsector_val_anchored_wf",
+      "script": "test_09_unabridged_micro_and_pairs.py",
+      "family": "Pairs",
+      "mechanism": "Walk-forward 12 peer pairs with valuation-anchor filter, wider hysteresis (z=2.1/0.1, min hold 5d), and $250 deadband."
+    },
+    {
+      "strategy_id": "tom_etf_calendar_overlay",
+      "script": "test_09_unabridged_micro_and_pairs.py",
+      "family": "Calendar_ETF",
+      "mechanism": "Turn-of-the-Month payroll/pension inflow calendar effect (last 1 + first 3 trading days of month) on liquid US sector ETFs above 200d MA (0% single-stock survivorship bias)."
+    },
+    {
+      "strategy_id": "etf_defensive_vol_trend",
+      "script": "test_09_unabridged_micro_and_pairs.py",
+      "family": "ETF_Rotation",
+      "mechanism": "All-8 liquid US sector ETFs inverse-vol weighted trend (>100d MA) with 20d realized vol targeting (20% target, <=1.8x Reg-T, 0% single-stock survivorship bias)."
+    }
+  ]
+}
