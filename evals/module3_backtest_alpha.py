@@ -52,6 +52,17 @@ def make_future_corrupted_panel(panel: Any, t_probe: int, seed: int = 42) -> Any
     p_corrupt.benchmarks = {
         k: corrupt_after(v, mult=False) for k, v in panel.benchmarks.items()
     }
+    # If FINRA RegSHO cache exists, attach & corrupt its future rows strictly after t_probe
+    finra_cache = Path("work/cache/finra_regsho_panel_v1.npz")
+    if finra_cache.exists():
+        fdata = np.load(finra_cache)
+        sr = fdata["short_ratio"].astype(np.float64)
+        sv = fdata["short_exempt"].astype(np.float64)
+        tv = fdata["total_vol"].astype(np.float64)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ex_r = np.where(np.isfinite(sv) & np.isfinite(tv) & (tv > 0), np.clip(sv / tv, 0.0, 1.0), np.nan)
+        p_corrupt.finra_short_ratio = np.clip(corrupt_after(sr, mult=True), 0.0, 1.0)
+        p_corrupt.finra_exempt_ratio = np.clip(corrupt_after(ex_r, mult=True), 0.0, 1.0)
     return p_corrupt
 
 
@@ -91,8 +102,13 @@ def eval_e3_1_bitwise_future_leakage(
     if extra_builders:
         builders.update(extra_builders)
 
-    # Auto-register unabridged builders if test_08 / test_09 exist
-    for mod_name in ("test_08_unabridged_orthogonal", "test_09_unabridged_micro_and_pairs"):
+    # Auto-register unabridged builders if test_08 / test_09 / test_11 / test_13 exist
+    for mod_name in (
+        "test_08_unabridged_orthogonal",
+        "test_09_unabridged_micro_and_pairs",
+        "test_11_finra_regsho_short_flow",
+        "test_13_concentrated_10k",
+    ):
         try:
             mod = __import__(mod_name)
             if hasattr(mod, "get_leakage_test_builders"):

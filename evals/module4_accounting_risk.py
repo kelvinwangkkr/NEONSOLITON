@@ -534,10 +534,118 @@ def eval_e4_4_slippage_parity_monitor() -> EvalResult:
     )
 
 
+def eval_e4_5_execution_scaffold_safety_gate() -> EvalResult:
+    """E4.5: Verify IBKR execution scaffold blocks misrouted PAPER/LIVE accounts & passes offline recon."""
+    from execution.ibkr_config import ExecutionMode, IBKRConfig, assert_mode_safety  # noqa: PLC0415
+    from execution.ibkr_gateway_adapter import run_offline_self_test  # noqa: PLC0415
+
+    ok_shadow, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.SHADOW))
+    ok_shadow_submit, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.SHADOW, allow_order_submission=True))
+    ok_paper_good, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.PAPER, account_id="DU1234567", port=4002))
+    ok_paper_live_acct, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.PAPER, account_id="U1234567", port=4002))
+    ok_paper_live_port, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.PAPER, account_id="DU1234567", port=4001))
+    # LIVE mode must be blocked without E2.4 survivorship audit file
+    missing_audit = Path("work/data_clean/_nonexistent_e24.json")
+    ok_live_no_e24, _ = assert_mode_safety(
+        IBKRConfig(mode=ExecutionMode.LIVE, account_id="U1234567", port=4001, live_approval_token="KELVIN_LIVE_APPROVE_TEST"),
+        audit_path=missing_audit,
+    )
+    st = run_offline_self_test()
+
+    checks = {
+        "shadow_default_safe": ok_shadow,
+        "blocks_shadow_submit": not ok_shadow_submit,
+        "allows_paper_du_4002": ok_paper_good,
+        "blocks_paper_non_du_acct": not ok_paper_live_acct,
+        "blocks_paper_live_port": not ok_paper_live_port,
+        "blocks_live_without_e24": not ok_live_no_e24,
+        "offline_adapter_recon_ok": bool(st["ledger_recon_ok"]),
+    }
+    passed = all(checks.values())
+    return EvalResult(
+        id="E4.5_execution_scaffold_safety",
+        module="04_accounting_risk_ibkr",
+        passed=passed,
+        escalate_hitl=not passed,
+        metrics=checks,
+        reason="IBKR SHADOW/PAPER/LIVE mode safety gates & offline adapter reconciliation verified" if passed else "Execution scaffold safety gate failed",
+    )
+
+
+def eval_e4_6_multivenue_and_swarm_safety() -> EvalResult:
+    """E4.6: Verify Kalshi Perps, Coinbase Derivatives 5 venue traps, Venue Router & Swarm decay lifecycle."""
+    from execution.coinbase_perps_adapter import (  # noqa: PLC0415
+        CoinbaseConfig,
+        CoinbaseMode,
+        assert_coinbase_mode_safety,
+        run_offline_self_test as cb_self_test,
+    )
+    from execution.kalshi_perps_adapter import (  # noqa: PLC0415
+        KalshiMode,
+        KalshiPerpsConfig,
+        assert_kalshi_mode_safety,
+        run_offline_self_test as kalshi_self_test,
+    )
+    from execution.kalshi_perps_client import run_offline_self_test as kalshi_client_test  # noqa: PLC0415
+    from execution.venue_router import SleeveRoutingProfile, recommend_venue  # noqa: PLC0415
+    from swarm_engine.allocator import run_swarm_allocation_cycle  # noqa: PLC0415
+    from swarm_engine.registry import StrategyRecord, StrategyStage, evaluate_lifecycle_transition  # noqa: PLC0415
+
+    missing_audit = Path("work/data_clean/_nonexistent_e24.json")
+    k_res = kalshi_self_test()
+    k_cli = kalshi_client_test()
+    k_live_blk, _ = assert_kalshi_mode_safety(
+        KalshiPerpsConfig(mode=KalshiMode.LIVE, live_approval_token="KELVIN_LIVE_APPROVE_X"),
+        audit_path=missing_audit,
+    )
+    cb_checks = cb_self_test()
+    cb_live_blk, _ = assert_coinbase_mode_safety(
+        CoinbaseConfig(mode=CoinbaseMode.LIVE, live_approval_token="KELVIN_LIVE_APPROVE_X"),
+        audit_path=missing_audit,
+    )
+
+    # Verify venue router routes intraday stock -> Kalshi Perps, gold -> Coinbase Perps, slow L/S -> IBKR
+    r_intraday = recommend_venue(SleeveRoutingProfile("intra", "us_equity", avg_hold_days=0.5))["primary_venue"]
+    r_gold = recommend_venue(SleeveRoutingProfile("gold", "metal_gold", avg_hold_days=10.0))["primary_venue"]
+    r_slow_eq = recommend_venue(SleeveRoutingProfile("val", "us_equity", avg_hold_days=21.0))["primary_venue"]
+
+    # Verify self-improving swarm throttles decaying live sleeve & retires severe blowout
+    decaying = StrategyRecord("test_decay", "internal", "us_equity", "IBKR", "KALSHI_PERPS", StrategyStage.ACTIVE_LIVE.value, live_60d_sharpe=-0.20, live_dd_pct=-16.0)
+    st_throt, mult_throt, _ = evaluate_lifecycle_transition(decaying)
+    blown = StrategyRecord("test_blown", "internal", "us_equity", "IBKR", "KALSHI_PERPS", StrategyStage.ACTIVE_LIVE.value, live_60d_sharpe=-1.10, live_dd_pct=-28.0)
+    st_ret, mult_ret, _ = evaluate_lifecycle_transition(blown)
+    cycle = run_swarm_allocation_cycle()
+
+    checks = {
+        "kalshi_perps_selftest_ok": bool(k_res["valid_order_allowed"] and k_res["excess_leverage_blocked"] and k_res["ledger_recon_ok"]),
+        "kalshi_client_openapi_and_signing_ok": all(k_cli.values()),
+        "kalshi_blocks_live_no_e24": not k_live_blk,
+        "coinbase_all_5_traps_guarded": all(cb_checks.values()),
+        "coinbase_blocks_live_no_e24": not cb_live_blk,
+        "router_intraday_to_kalshi": r_intraday == "KALSHI_PERPS",
+        "router_gold_to_coinbase": r_gold == "COINBASE_PERPS",
+        "router_slow_eq_to_ibkr": r_slow_eq == "IBKR",
+        "swarm_auto_throttles_decay": (st_throt == StrategyStage.DECAY_THROTTLED.value) and (mult_throt == 0.5),
+        "swarm_auto_retires_blowout": (st_ret == StrategyStage.RETIRED.value) and (mult_ret == 0.0),
+        "swarm_cycle_active_sleeves": len(cycle["shadow_or_live_allocations"]) >= 4,
+    }
+    passed = all(checks.values())
+    return EvalResult(
+        id="E4.6_multivenue_and_swarm_safety",
+        module="04_accounting_risk_ibkr",
+        passed=passed,
+        escalate_hitl=not passed,
+        metrics=checks,
+        reason="Kalshi Perps, Coinbase Derivatives guards, Multi-Venue Router & Swarm decay lifecycle verified" if passed else "Multi-venue or swarm safety gate failed",
+    )
+
+
 def run_module4_evals() -> list[EvalResult]:
     return [
         eval_e4_1_double_entry_sqlite_reconciliation(),
         eval_e4_2_pretrade_hard_risk_rails(),
         eval_e4_3_drawdown_kill_switch_ladder(),
         eval_e4_4_slippage_parity_monitor(),
+        eval_e4_5_execution_scaffold_safety_gate(),
+        eval_e4_6_multivenue_and_swarm_safety(),
     ]

@@ -1,0 +1,51 @@
+{
+  "wave": "wave3_finra_regsho_short_flow_20261205",
+  "branch": "gemini/strategies-20261205",
+  "frozen_before_oos_run": true,
+  "data_feed": "FINRA RegSHO CNMSshvolYYYYMMDD.txt ($0 public daily short-sale volume, 2021-11-30..2026-12-04)",
+  "pit_lag_rule": "Published ~18:00 ET on trade date t; strictly lagged >= +1 trading day before execution at close t+1 (zero look-ahead).",
+  "split": {
+    "is_start": "2021-12-01",
+    "is_end": "2024-11-30",
+    "oos_start": "2024-12-01",
+    "oos_end": "2026-11-27"
+  },
+  "variants": [
+    {
+      "strategy_id": "regsho_short_ratio_20d_ls",
+      "script": "test_11_finra_regsho_short_flow.py",
+      "family": "FINRA_ShortFlow",
+      "mechanism": "20d smoothed daily FINRA short-volume ratio (short_vol/total_vol): long low short-flow, short persistent high short-flow, 21d rebal + $250 deadband."
+    },
+    {
+      "strategy_id": "regsho_subsector_rel_short_ls",
+      "script": "test_11_finra_regsho_short_flow.py",
+      "family": "FINRA_ShortFlow",
+      "mechanism": "Within-peer-group relative 20d short-volume ratio: removes structural ETF/sector market-maker shorting bias to isolate idiosyncratic informed shorting, 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "regsho_short_flow_shock_ls",
+      "script": "test_11_finra_regsho_short_flow.py",
+      "family": "FINRA_ShortFlow",
+      "mechanism": "Abnormal short-flow surge (5d minus 60d daily short ratio): short abnormal short-selling spikes, long falling short-selling intensity, 10d rebal + deadband."
+    },
+    {
+      "strategy_id": "regsho_short_flow_mom_ls",
+      "script": "test_11_finra_regsho_short_flow.py",
+      "family": "FINRA_ShortFlow",
+      "mechanism": "Informed short-flow confirmed momentum: 55% low 20d short ratio + 45% 20d return, dollar-neutral 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "regsho_exempt_ssr_avoid_ls",
+      "script": "test_11_finra_regsho_short_flow.py",
+      "family": "FINRA_ShortFlow",
+      "mechanism": "20d FINRA ShortExempt/TotalVolume ratio (Rule 201 SSR distress/MM stress): long low-exempt calm names, short persistent SSR-distressed names, 21d rebal + deadband."
+    },
+    {
+      "strategy_id": "regsho_val_short_combo_ls",
+      "script": "test_11_finra_regsho_short_flow.py",
+      "family": "FINRA_ShortFlow_Val",
+      "mechanism": "Peer-group EV/BF-Sales cheapness gated by peer-relative low 20d FINRA short-volume ratio (60/40) to filter value traps across all 151+ peer stocks, 21d + deadband."
+    }
+  ]
+}
