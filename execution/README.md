@@ -1,29 +1,40 @@
-# SOLITON IBKR Paper & Official `$10k` Account Connection Guide
+# SOLITON Multi-Venue Execution & Onboarding Guide (IBKR, Kalshi Perps, Coinbase Derivatives, Alpaca)
 
-This folder provides the shadow-safe execution & accounting scaffold (`Module 4` of `strategies/reports/04_eval_architecture.md`) connecting our validated strategies to **IBKR Paper Trading** first and, once promoted by Kelvin, to an **official `$10,000` IBKR Reg-T account**.
+This folder implements the shadow-safe execution, risk-gating, and accounting layer (`Module 4` of `strategies/reports/04_eval_architecture.md`) powering our **Self-Improving Autonomous Trading Swarm** (`swarm_engine/`) across all US-accessible equity, options, and perpetual futures venues.
 
-## Three-Stage Promotion Path (Enforced in Code by `ibkr_config.py`)
+---
 
-| Stage | Mode | IBKR Endpoint | Hard Safety Gates |
-|---|---|---|---|
-| **Stage 1: Shadow (default)** | `SHADOW` | None (offline) | Zero broker calls; generates `work/results/shadow_blotter_latest.json` using live IBKR SLB borrow rates + `PreTradeRiskGate`. |
-| **Stage 2: IBKR Paper (4–6 wk parity)** | `PAPER` | `127.0.0.1:4002` (IB Gateway) or `7497` (TWS) | Refuses any non-`DU*` account ID and refuses live ports (`4001`/`7496`). Reconciles daily fills & Flex NAV in `work/ledger.db` (`< $0.01`, `E4.1`) and tracks slippage parity (`E4.4`). |
-| **Stage 3: Official `$10k` Live IBKR** | `LIVE` | `127.0.0.1:4001` (IB Gateway) or `7496` (TWS) | Hard-blocked until: **(1)** Databento `EQUS.MINI` clears `E2.4` survivorship audit (`delistings_2021_2025 > 0`), **(2)** 4–6 wk Stage 2 parity passes with `0%` false passes, and **(3)** Kelvin supplies explicit `KELVIN_LIVE_APPROVE_*` token. |
+## 1. Multi-Venue US Equity & Perpetual Futures Access Matrix
 
-## Hard Broker & Risk Rails Always Active on `$10k`
-- **Strategy freedom:** Unabridged directional, L/S, equities, ETFs, and defined-risk options (once `OPRA.PILLAR` validated).
-- **Non-negotiable broker/risk rails (`PreTradeRiskGate` + `DrawdownKillSwitch`):**
-  - `0` same-day round trips while NAV `< $25,000` (FINRA PDT protection; overnight holds only).
-  - Hard `≤ 2.00x` Reg-T overnight gross leverage, `≤ 20%` NAV single-name cap, `≤ 2%` 20d ADV cap.
-  - `$250` (`2.5%` NAV) no-trade rebalance deadband (except full exits) to prevent `$0.35` IBKR minimum-ticket churn.
-  - Live IBKR SLB FTP borrow-rate filter (`≤ 500 bps/yr`, blocking HTB names like the 2 names `> 500 bps` caught on Dec 5).
-  - Drawdown kill-switch ladder: `-3%` daily halt; `-15%` DD -> `1.0x` gross; `-25%` DD -> `0.5x` gross; `-35%` DD -> flatten & lock requiring Kelvin reset (`-50%` ceiling never reached).
+| Venue | Tradeable Instruments | PDT (<`$25k`)? | Shorting / Leverage | Fee Structure | Sandbox / Paper API | Optimal Swarm Use Case |
+|---|---|---|---|---|---|---|
+| **Interactive Brokers (IBKR)** | US Cash Equities, Options, CME Futures | **Yes** (equities; `0` day trades via overnight holds) | Full SLB locates (`32.6 bps` median live!); `2.0x` Reg-T overnight | `\$0.35` min / `\$0.0035/sh` tiered | IB Gateway `127.0.0.1:4002` (`DU*` account) | Core `Core4_FINRA` overnight L/S equities (`+2.07` OOS SR) & `OPRA` options |
+| **Kalshi Perpetual Futures** (`/trade-api/v2/margin/`) | CFTC Single-Stock Perps, Index Perps (`SPY`/`QQQ`/small-cap), Crypto, Metals | **No (0% PDT)** | Perpetuals Margin Account (no HTB locate/recall fees; periodic funding) | Notional bps (~`5 bps` maker / `12 bps` taker Tier 0; check `/margin/fee_tiers`) | `https://external-api.demo.kalshi.co/trade-api/v2/margin/` | **0%-PDT intraday single-stock perps**, HTB short substitutes, funding/basis sleeves |
+| **Coinbase US Derivatives** | Equity-Index Perps (`US5`, `AIP`, `TEK`), 24/7 Gold (`GOL`), Crypto Perps (`BIP`, `ETP`) | **No (0% PDT)** | CFTC margin (`5.24%` overnight on `GOL`; 4 PM ET margin clock) | **`\$0.11` flat/contract** (`~0.4 bp/side`) on `US5`/`AIP`/`TEK`; `0%` funding on `GOL`; `12.5–17.5 bp` intro crypto | Shadow / live preview (`preview()`) | Low-fee index overlays (`US5`/`AIP`), 24/7 `GOL` crisis-trend, passive spot-pegged basis |
+| **Alpaca** *(Secondary)* | US Cash Equities, ETFs, Options | **Yes** (equities) | Shallower short inventory than IBKR | `\$0` commission (audit PFOF fill slippage via `E4.4`) | Production-identical Paper REST/WS | Fast secondary long-only equity paper sandbox |
+| **Tradier / tastytrade** *(Options)* | US Equities & Multi-Leg Options | **No** in cash account | Defined-risk spreads (cash-secured) | `\$1`/contract open, `\$0` close (tastytrade) / flat sub (Tradier) | Sandbox REST | Dedicated defined-risk earnings straddles / condors |
 
-## Quick Setup for IBKR Paper (`DU*`)
-1. Install **IB Gateway** (or TWS) and log into your **Paper Trading** account (`DUxxxxxxx`).
-2. In IB Gateway -> *Configure -> Settings -> API -> Settings*: enable **ActiveX and Socket Clients**, set Socket Port = `4002` (Paper), check **Read-Only API** first for Stage 1 verification.
-3. Inside `work/.venv`, install `ib_async` (`pip install ib_async`).
-4. Run offline self-test anytime:
-   ```powershell
-   python execution/ibkr_gateway_adapter.py --self-test
-   ```
+---
+
+## 2. Three-Stage Promotion Path (Hard-Enforced in Code by `E4.5` & `E4.6`)
+
+1. **Stage 1: `SHADOW` (default on all adapters):** Zero live network/order calls; writes staged blotters to `work/results/` and reconciles mock/shadow fills in `work/ledger.db`.
+2. **Stage 2: `PAPER` / `DEMO` (4–6 week forward parity):**
+   - **IBKR Paper:** `127.0.0.1:4002` (IB Gateway) or `7497` (TWS); `ibkr_config.py` hard-blocks non-`DU*` accounts and live ports (`4001`/`7496`).
+   - **Kalshi Demo:** `https://external-api.demo.kalshi.co/trade-api/v2/margin/`; set `$env:KALSHI_API_KEY_ID` and `$env:KALSHI_PRIVATE_KEY_PATH` (Ed25519/RSA-PSS, never committed to Git).
+3. **Stage 3: `LIVE` (`\$10k` official accounts):** Hard-blocked across **IBKR, Kalshi Perps, and Coinbase Perps** until:
+   - Databento `EQUS.MINI` certifies `E2.4` survivor-free validation (`delistings_2021_2025 > 0`),
+   - Stage 2 Paper/Demo clears `≥20` trading days with slippage parity `≤1.5x` (`E4.4`) and `< \$0.01` daily recon (`E4.1`), AND
+   - Kelvin supplies an explicit `KELVIN_LIVE_APPROVE_*` token.
+
+---
+
+## 3. Quick Offline Self-Tests (Zero Credentials Needed)
+
+```powershell
+python execution/ibkr_gateway_adapter.py --self-test
+python execution/kalshi_perps_adapter.py --self-test
+python execution/coinbase_perps_adapter.py --self-test
+python swarm_engine/allocator.py
+python strategies/code/run_evals.py
+```

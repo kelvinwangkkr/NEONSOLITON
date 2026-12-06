@@ -572,6 +572,71 @@ def eval_e4_5_execution_scaffold_safety_gate() -> EvalResult:
     )
 
 
+def eval_e4_6_multivenue_and_swarm_safety() -> EvalResult:
+    """E4.6: Verify Kalshi Perps, Coinbase Derivatives 5 venue traps, Venue Router & Swarm decay lifecycle."""
+    from execution.coinbase_perps_adapter import (  # noqa: PLC0415
+        CoinbaseConfig,
+        CoinbaseMode,
+        assert_coinbase_mode_safety,
+        run_offline_self_test as cb_self_test,
+    )
+    from execution.kalshi_perps_adapter import (  # noqa: PLC0415
+        KalshiMode,
+        KalshiPerpsConfig,
+        assert_kalshi_mode_safety,
+        run_offline_self_test as kalshi_self_test,
+    )
+    from execution.venue_router import SleeveRoutingProfile, recommend_venue  # noqa: PLC0415
+    from swarm_engine.allocator import run_swarm_allocation_cycle  # noqa: PLC0415
+    from swarm_engine.registry import StrategyRecord, StrategyStage, evaluate_lifecycle_transition  # noqa: PLC0415
+
+    missing_audit = Path("work/data_clean/_nonexistent_e24.json")
+    k_res = kalshi_self_test()
+    k_live_blk, _ = assert_kalshi_mode_safety(
+        KalshiPerpsConfig(mode=KalshiMode.LIVE, live_approval_token="KELVIN_LIVE_APPROVE_X"),
+        audit_path=missing_audit,
+    )
+    cb_checks = cb_self_test()
+    cb_live_blk, _ = assert_coinbase_mode_safety(
+        CoinbaseConfig(mode=CoinbaseMode.LIVE, live_approval_token="KELVIN_LIVE_APPROVE_X"),
+        audit_path=missing_audit,
+    )
+
+    # Verify venue router routes intraday stock -> Kalshi Perps, gold -> Coinbase Perps, slow L/S -> IBKR
+    r_intraday = recommend_venue(SleeveRoutingProfile("intra", "us_equity", avg_hold_days=0.5))["primary_venue"]
+    r_gold = recommend_venue(SleeveRoutingProfile("gold", "metal_gold", avg_hold_days=10.0))["primary_venue"]
+    r_slow_eq = recommend_venue(SleeveRoutingProfile("val", "us_equity", avg_hold_days=21.0))["primary_venue"]
+
+    # Verify self-improving swarm throttles decaying live sleeve & retires severe blowout
+    decaying = StrategyRecord("test_decay", "internal", "us_equity", "IBKR", "KALSHI_PERPS", StrategyStage.ACTIVE_LIVE.value, live_60d_sharpe=-0.20, live_dd_pct=-16.0)
+    st_throt, mult_throt, _ = evaluate_lifecycle_transition(decaying)
+    blown = StrategyRecord("test_blown", "internal", "us_equity", "IBKR", "KALSHI_PERPS", StrategyStage.ACTIVE_LIVE.value, live_60d_sharpe=-1.10, live_dd_pct=-28.0)
+    st_ret, mult_ret, _ = evaluate_lifecycle_transition(blown)
+    cycle = run_swarm_allocation_cycle()
+
+    checks = {
+        "kalshi_perps_selftest_ok": bool(k_res["valid_order_allowed"] and k_res["excess_leverage_blocked"] and k_res["ledger_recon_ok"]),
+        "kalshi_blocks_live_no_e24": not k_live_blk,
+        "coinbase_all_5_traps_guarded": all(cb_checks.values()),
+        "coinbase_blocks_live_no_e24": not cb_live_blk,
+        "router_intraday_to_kalshi": r_intraday == "KALSHI_PERPS",
+        "router_gold_to_coinbase": r_gold == "COINBASE_PERPS",
+        "router_slow_eq_to_ibkr": r_slow_eq == "IBKR",
+        "swarm_auto_throttles_decay": (st_throt == StrategyStage.DECAY_THROTTLED.value) and (mult_throt == 0.5),
+        "swarm_auto_retires_blowout": (st_ret == StrategyStage.RETIRED.value) and (mult_ret == 0.0),
+        "swarm_cycle_active_sleeves": len(cycle["shadow_or_live_allocations"]) >= 4,
+    }
+    passed = all(checks.values())
+    return EvalResult(
+        id="E4.6_multivenue_and_swarm_safety",
+        module="04_accounting_risk_ibkr",
+        passed=passed,
+        escalate_hitl=not passed,
+        metrics=checks,
+        reason="Kalshi Perps, Coinbase Derivatives guards, Multi-Venue Router & Swarm decay lifecycle verified" if passed else "Multi-venue or swarm safety gate failed",
+    )
+
+
 def run_module4_evals() -> list[EvalResult]:
     return [
         eval_e4_1_double_entry_sqlite_reconciliation(),
@@ -579,4 +644,5 @@ def run_module4_evals() -> list[EvalResult]:
         eval_e4_3_drawdown_kill_switch_ladder(),
         eval_e4_4_slippage_parity_monitor(),
         eval_e4_5_execution_scaffold_safety_gate(),
+        eval_e4_6_multivenue_and_swarm_safety(),
     ]
