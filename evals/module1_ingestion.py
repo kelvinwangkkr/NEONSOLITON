@@ -220,8 +220,11 @@ def eval_e1_3_schema_and_fill_guard(panel: Any) -> EvalResult:
 
 
 def run_module1_evals(panel: Any) -> list[EvalResult]:
+    from evals.verify_run import eval_e1_4_and_e1_5_research_integrity  # noqa: PLC0415
+
     return [
         eval_e1_1_freshness_and_receipts(panel),
         eval_e1_2_databento_cost_guard(),
         eval_e1_3_schema_and_fill_guard(panel),
+        *eval_e1_4_and_e1_5_research_integrity(),
     ]
