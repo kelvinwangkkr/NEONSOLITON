@@ -586,12 +586,14 @@ def eval_e4_6_multivenue_and_swarm_safety() -> EvalResult:
         assert_kalshi_mode_safety,
         run_offline_self_test as kalshi_self_test,
     )
+    from execution.kalshi_perps_client import run_offline_self_test as kalshi_client_test  # noqa: PLC0415
     from execution.venue_router import SleeveRoutingProfile, recommend_venue  # noqa: PLC0415
     from swarm_engine.allocator import run_swarm_allocation_cycle  # noqa: PLC0415
     from swarm_engine.registry import StrategyRecord, StrategyStage, evaluate_lifecycle_transition  # noqa: PLC0415
 
     missing_audit = Path("work/data_clean/_nonexistent_e24.json")
     k_res = kalshi_self_test()
+    k_cli = kalshi_client_test()
     k_live_blk, _ = assert_kalshi_mode_safety(
         KalshiPerpsConfig(mode=KalshiMode.LIVE, live_approval_token="KELVIN_LIVE_APPROVE_X"),
         audit_path=missing_audit,
@@ -616,6 +618,7 @@ def eval_e4_6_multivenue_and_swarm_safety() -> EvalResult:
 
     checks = {
         "kalshi_perps_selftest_ok": bool(k_res["valid_order_allowed"] and k_res["excess_leverage_blocked"] and k_res["ledger_recon_ok"]),
+        "kalshi_client_openapi_and_signing_ok": all(k_cli.values()),
         "kalshi_blocks_live_no_e24": not k_live_blk,
         "coinbase_all_5_traps_guarded": all(cb_checks.values()),
         "coinbase_blocks_live_no_e24": not cb_live_blk,
