@@ -102,11 +102,12 @@ def eval_e3_1_bitwise_future_leakage(
     if extra_builders:
         builders.update(extra_builders)
 
-    # Auto-register unabridged builders if test_08 / test_09 / test_11 exist
+    # Auto-register unabridged builders if test_08 / test_09 / test_11 / test_13 exist
     for mod_name in (
         "test_08_unabridged_orthogonal",
         "test_09_unabridged_micro_and_pairs",
         "test_11_finra_regsho_short_flow",
+        "test_13_concentrated_10k",
     ):
         try:
             mod = __import__(mod_name)

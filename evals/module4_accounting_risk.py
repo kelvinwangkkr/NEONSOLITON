@@ -534,10 +534,49 @@ def eval_e4_4_slippage_parity_monitor() -> EvalResult:
     )
 
 
+def eval_e4_5_execution_scaffold_safety_gate() -> EvalResult:
+    """E4.5: Verify IBKR execution scaffold blocks misrouted PAPER/LIVE accounts & passes offline recon."""
+    from execution.ibkr_config import ExecutionMode, IBKRConfig, assert_mode_safety  # noqa: PLC0415
+    from execution.ibkr_gateway_adapter import run_offline_self_test  # noqa: PLC0415
+
+    ok_shadow, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.SHADOW))
+    ok_shadow_submit, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.SHADOW, allow_order_submission=True))
+    ok_paper_good, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.PAPER, account_id="DU1234567", port=4002))
+    ok_paper_live_acct, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.PAPER, account_id="U1234567", port=4002))
+    ok_paper_live_port, _ = assert_mode_safety(IBKRConfig(mode=ExecutionMode.PAPER, account_id="DU1234567", port=4001))
+    # LIVE mode must be blocked without E2.4 survivorship audit file
+    missing_audit = Path("work/data_clean/_nonexistent_e24.json")
+    ok_live_no_e24, _ = assert_mode_safety(
+        IBKRConfig(mode=ExecutionMode.LIVE, account_id="U1234567", port=4001, live_approval_token="KELVIN_LIVE_APPROVE_TEST"),
+        audit_path=missing_audit,
+    )
+    st = run_offline_self_test()
+
+    checks = {
+        "shadow_default_safe": ok_shadow,
+        "blocks_shadow_submit": not ok_shadow_submit,
+        "allows_paper_du_4002": ok_paper_good,
+        "blocks_paper_non_du_acct": not ok_paper_live_acct,
+        "blocks_paper_live_port": not ok_paper_live_port,
+        "blocks_live_without_e24": not ok_live_no_e24,
+        "offline_adapter_recon_ok": bool(st["ledger_recon_ok"]),
+    }
+    passed = all(checks.values())
+    return EvalResult(
+        id="E4.5_execution_scaffold_safety",
+        module="04_accounting_risk_ibkr",
+        passed=passed,
+        escalate_hitl=not passed,
+        metrics=checks,
+        reason="IBKR SHADOW/PAPER/LIVE mode safety gates & offline adapter reconciliation verified" if passed else "Execution scaffold safety gate failed",
+    )
+
+
 def run_module4_evals() -> list[EvalResult]:
     return [
         eval_e4_1_double_entry_sqlite_reconciliation(),
         eval_e4_2_pretrade_hard_risk_rails(),
         eval_e4_3_drawdown_kill_switch_ladder(),
         eval_e4_4_slippage_parity_monitor(),
+        eval_e4_5_execution_scaffold_safety_gate(),
     ]
